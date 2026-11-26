@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Turn a word into a tagline with over 400 corporate and political slogan templates.">
+  <title>YATSMaK: Slogans &amp; Such</title>
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>YATSMaK <span>/ Slogans &amp; Such</span></h1>
+    <noscript><p>Enable JavaScript to generate slogans.</p></noscript>
+    <div id="generator" hidden>
+      <p id="hint">Select the slogan for another take.</p>
+      <div aria-live="polite" aria-atomic="true">
+        <button id="next" type="button" aria-describedby="hint" disabled>Loading slogans…</button>
+      </div>
+      <form method="get">
+        <label for="word">Your word or phrase</label>
+        <input type="text" id="word" name="word" required>
+        <label class="option"><input type="checkbox" id="ignore" name="ignore"> Keep my wording exactly</label>
+        <p>Useful for names and brands. Skips capitalization, plurals, and “a” or “an”.</p>
+        <button type="submit">Try this word</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>
+
