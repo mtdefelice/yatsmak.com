@@ -8,6 +8,8 @@ const THEME_COLORS = {
 
 const next = document.querySelector('#next');
 const shuffle = document.querySelector('#shuffle');
+const editWord = document.querySelector('#edit-word');
+const wordChipLabel = document.querySelector('#word-chip-label');
 const applyBtn = document.querySelector('#apply');
 const form = document.querySelector('#word-form');
 const word = document.querySelector('#word');
@@ -16,12 +18,41 @@ const hint = document.querySelector('#hint');
 const sloganLive = document.querySelector('.slogan-live');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 const swatches = document.querySelectorAll('.swatch');
+
 const url = new URL(window.location.href);
 let currentInput = url.searchParams.get('word')?.trim() || DEFAULT_WORD;
 word.value = currentInput;
+wordChipLabel.textContent = currentInput;
 ignore.checked = url.searchParams.get('ignore') === 'on';
 document.body.dataset.exact = String(ignore.checked);
 document.querySelector('#generator').hidden = false;
+
+function setPanelOpen(open, { focus = false } = {}) {
+  word.value = currentInput;
+  if (!open) {
+    sloganLive.setAttribute('aria-live', 'polite');
+    syncUrl();
+  }
+  form.hidden = !open;
+  editWord.setAttribute('aria-expanded', String(open));
+  if (open && focus) {
+    word.focus();
+    word.select();
+  }
+}
+
+editWord.addEventListener('click', () => {
+  const opening = form.hidden;
+  setPanelOpen(opening, { focus: opening });
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !form.hidden) {
+    event.preventDefault();
+    editWord.focus();
+    setPanelOpen(false);
+  }
+});
 
 function applySwatch(name) {
   const chosen = THEME_COLORS[name] ? name : 'navy';
@@ -100,9 +131,9 @@ async function start() {
     templates = (await response.text()).split(/\r?\n/).filter(line => /%[spv]/.test(line));
     if (!templates.length) throw new Error('No usable slogan templates');
   } catch (error) {
+    hint.hidden = true;
     console.error('Could not load slogan list:', error);
     next.textContent = 'Slogans could not be loaded. Reload the page to try again.';
-    hint.hidden = true;
     return;
   }
 
@@ -120,13 +151,22 @@ async function start() {
   next.disabled = false;
   shuffle.disabled = false;
   applyBtn.disabled = false;
+  editWord.disabled = false;
 
-  next.addEventListener('click', advance);
-  shuffle.addEventListener('click', advance);
+  next.addEventListener('click', () => {
+    if (!form.hidden) setPanelOpen(false);
+    advance();
+  });
+
+  shuffle.addEventListener('click', () => {
+    if (!form.hidden) setPanelOpen(false);
+    advance();
+  });
 
   word.addEventListener('input', () => {
     sloganLive.setAttribute('aria-live', 'off');
     currentInput = word.value.trim() || DEFAULT_WORD;
+    wordChipLabel.textContent = currentInput;
     scheduleUrlSync();
     render(current);
   });
@@ -139,10 +179,12 @@ async function start() {
   onSubmitReady = () => {
     currentInput = word.value.trim() || DEFAULT_WORD;
     word.value = currentInput;
+    wordChipLabel.textContent = currentInput;
     syncUrl();
     deck = drawTemplates([...templates]);
     advance();
-    if (window.matchMedia('(pointer: coarse)').matches) word.blur();
+    shuffle.focus();
+    setPanelOpen(false);
   };
 
   ignore.addEventListener('change', () => {
