@@ -3,29 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1B2432">
   <meta name="description" content="Turn a word into a tagline with over 400 corporate and political slogan templates.">
   <title>YATSMaK: Slogans &amp; Such</title>
   <link rel="stylesheet" href="./site.css">
   <script type="module" src="./app.js"></script>
 </head>
-<body>
-  <main>
-    <h1>YATSMaK <span>/ Slogans &amp; Such</span></h1>
-    <noscript><p>Enable JavaScript to generate slogans.</p></noscript>
-    <div id="generator" hidden>
-      <p id="hint">Select the slogan for another take.</p>
-      <div aria-live="polite" aria-atomic="true">
-        <button id="next" type="button" aria-describedby="hint" disabled>Loading slogans…</button>
+<body data-swatch="navy">
+  <main class="tee">
+    <h1 class="sr-only">YATSMaK: Slogans &amp; Such</h1>
+
+    <svg class="collar" viewBox="0 0 320 124" aria-hidden="true">
+      <!-- Dark inside-back-of-shirt neck cavity -->
+      <path d="M 52 0 A 109 105 0 0 0 268 0 Z" fill="var(--tee-neck)"/>
+
+      <!-- Woven neck tag tucked directly under the back-collar seam -->
+      <path d="M 122 11 L 198 11 L 198 48 Q 198 51 195 51 L 125 51 Q 122 51 122 48 Z" fill="var(--tee-tag-bg)" stroke="var(--tee-collar-edge)" stroke-width="1.2"/>
+      <line x1="127" y1="17" x2="193" y2="17" stroke="var(--tee-stitch)" stroke-width="1" stroke-dasharray="3 2.5"/>
+      <text x="160" y="32" text-anchor="middle" font-size="9.5" font-weight="900" letter-spacing="2" fill="var(--tee-ink)">YATSMaK</text>
+      <text x="160" y="43" text-anchor="middle" font-size="5.4" font-weight="700" letter-spacing="1.4" fill="var(--tee-muted)">100% SLOGAN</text>
+
+      <!-- Back-collar rib band along top of neck opening -->
+      <path d="M 46 0 Q 160 22 274 0 L 274 -2 L 46 -2 Z" fill="var(--tee-collar)"/>
+      <path d="M 52 0 Q 160 22 268 0" fill="none" stroke="var(--tee-collar-edge)" stroke-width="1.5"/>
+
+      <!-- Uniform-thickness front crew-neck collar rib band -->
+      <path d="M 43 0 A 118 114 0 0 0 277 0" fill="none" stroke="var(--tee-collar)" stroke-width="18"/>
+      <path d="M 52 0 A 109 105 0 0 0 268 0" fill="none" stroke="var(--tee-collar-edge)" stroke-width="1.6"/>
+      <path d="M 34 0 A 127 123 0 0 0 286 0" fill="none" stroke="var(--tee-collar-edge)" stroke-width="1.8"/>
+
+      <!-- Crisp single coverstitch parallel to collar outer seam -->
+      <path d="M 28 0 A 133 129 0 0 0 292 0" fill="none" stroke="var(--tee-stitch)" stroke-width="1.4" stroke-dasharray="5.5 4"/>
+    </svg>
+
+    <div class="swatches" role="group" aria-label="Shirt color">
+      <button type="button" class="swatch" data-swatch="navy" aria-label="Vintage navy" aria-pressed="true" style="background:#1B2432"></button>
+      <button type="button" class="swatch" data-swatch="cotton" aria-label="Off-white cotton" aria-pressed="false" style="background:#F7F6F2"></button>
+    </div>
+
+    <noscript><p class="noscript">Enable JavaScript to generate slogans.</p></noscript>
+
+    <div id="generator" class="generator" hidden>
+      <div class="stage">
+        <div class="slogan-live" aria-live="polite" aria-atomic="true">
+          <button id="next" type="button" aria-describedby="hint" disabled>Loading slogans…</button>
+        </div>
+        <p id="hint">Tap slogan for another</p>
       </div>
-      <form method="get">
-        <label for="word">Your word or phrase</label>
-        <input type="text" id="word" name="word" required>
-        <label class="option"><input type="checkbox" id="ignore" name="ignore"> Keep my wording exactly</label>
-        <p>Useful for names and brands. Skips capitalization, plurals, and “a” or “an”.</p>
-        <button type="submit">Try this word</button>
+
+      <form id="word-form" class="dock" method="get">
+        <div class="input-pill">
+          <input type="text" id="word" name="word" placeholder="Your word or phrase…" aria-label="Your word or phrase" autocomplete="off">
+          <button type="submit" id="apply" class="go-btn" aria-label="Apply word" disabled>→</button>
+        </div>
+
+        <button type="button" id="shuffle" class="next-btn" disabled>Next slogan ↻</button>
+
+        <label class="exact-row" for="ignore">
+          <span class="exact-text">Keep exact wording <small>(no plurals or “a/an”)</small></span>
+          <input type="checkbox" id="ignore" name="ignore" class="switch">
+        </label>
       </form>
     </div>
   </main>
 </body>
 </html>
-
