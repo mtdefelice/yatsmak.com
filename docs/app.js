@@ -161,10 +161,6 @@ async function start() {
     sloganLive.style.opacity = '';
   }
 
-  function dismissHint() {
-    hint.classList.add('is-dismissed');
-  }
-
   function animateEnter(direction) {
     if (reducedMotion.matches) {
       resetDragStyle();
@@ -188,10 +184,7 @@ async function start() {
       index = history.length - 1;
     }
     render(history[index]);
-    if (animated) {
-      dismissHint();
-      animateEnter(1);
-    }
+    if (animated) animateEnter(1);
   }
 
   function goPrev({ animated = false } = {}) {
@@ -199,10 +192,7 @@ async function start() {
     sloganLive.setAttribute('aria-live', 'polite');
     index -= 1;
     render(history[index]);
-    if (animated) {
-      dismissHint();
-      animateEnter(-1);
-    }
+    if (animated) animateEnter(-1);
     return true;
   }
 
