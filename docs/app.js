@@ -312,7 +312,9 @@ async function start() {
     finishGesture(event, outsideUncaptured);
   });
   window.addEventListener('pointercancel', (event) => finishGesture(event, true));
-  stage.addEventListener('lostpointercapture', (event) => finishGesture(event, true));
+  stage.addEventListener('lostpointercapture', (event) => {
+    if (event.target === stage) finishGesture(event, true);
+  });
 
   next.addEventListener('click', (event) => {
     if (event.detail !== 0 && performance.now() < suppressClickUntil) {
