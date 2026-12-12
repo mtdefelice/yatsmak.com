@@ -162,10 +162,23 @@ button:disabled {
   max-width: 52rem;
   margin: 0 auto;
   text-align: center;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage:has(#next:enabled) {
+  cursor: pointer;
 }
 
 .slogan-live {
   width: 100%;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  will-change: transform, opacity;
+}
+
+.stage.is-dragging .slogan-live {
+  transition: none;
 }
 
 #next {
@@ -185,7 +198,7 @@ button:disabled {
   transition: transform 100ms ease, opacity 100ms ease;
 }
 
-#next:enabled:active {
+.stage:not(.is-dragging):active #next:enabled {
   transform: scale(0.985);
 }
 
@@ -204,6 +217,12 @@ body[data-exact="true"] #next strong {
   font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--tee-muted);
+  transition: opacity 280ms ease;
+}
+
+#hint.is-dismissed {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .dock {

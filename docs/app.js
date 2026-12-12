@@ -6,6 +6,7 @@ const THEME_COLORS = {
   cotton: '#F7F6F2',
 };
 
+const stage = document.querySelector('.stage');
 const next = document.querySelector('#next');
 const shuffle = document.querySelector('#shuffle');
 const editWord = document.querySelector('#edit-word');
@@ -46,11 +47,23 @@ editWord.addEventListener('click', () => {
   setPanelOpen(opening, { focus: opening });
 });
 
+let onKeyNav;
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !form.hidden) {
     event.preventDefault();
     editWord.focus();
     setPanelOpen(false);
+    return;
+  }
+  if (!ready || !form.hidden || !onKeyNav) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    onKeyNav(1);
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    onKeyNav(-1);
   }
 });
 
@@ -137,30 +150,192 @@ async function start() {
     return;
   }
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let deck = drawTemplates([...templates]);
-  let current;
+  let history = [];
+  let index = -1;
 
-  function advance() {
-    sloganLive.setAttribute('aria-live', 'polite');
-    current = deck.next().value;
-    render(current);
+  function resetDragStyle() {
+    stage.classList.remove('is-dragging');
+    sloganLive.style.transform = '';
+    sloganLive.style.opacity = '';
   }
 
+  function dismissHint() {
+    hint.classList.add('is-dismissed');
+  }
+
+  function animateEnter(direction) {
+    if (reducedMotion.matches) {
+      resetDragStyle();
+      return;
+    }
+    stage.classList.add('is-dragging');
+    sloganLive.style.transform = `translateX(${direction * 28}px)`;
+    sloganLive.style.opacity = '0';
+    void sloganLive.offsetWidth;
+    stage.classList.remove('is-dragging');
+    sloganLive.style.transform = '';
+    sloganLive.style.opacity = '';
+  }
+
+  function goNext({ animated = false } = {}) {
+    sloganLive.setAttribute('aria-live', 'polite');
+    if (index < history.length - 1) {
+      index += 1;
+    } else {
+      history.push(deck.next().value);
+      index = history.length - 1;
+    }
+    render(history[index]);
+    if (animated) {
+      dismissHint();
+      animateEnter(1);
+    }
+  }
+
+  function goPrev({ animated = false } = {}) {
+    if (index <= 0) return false;
+    sloganLive.setAttribute('aria-live', 'polite');
+    index -= 1;
+    render(history[index]);
+    if (animated) {
+      dismissHint();
+      animateEnter(-1);
+    }
+    return true;
+  }
+
+  onKeyNav = (dir) => {
+    if (dir > 0) goNext({ animated: true });
+    else goPrev({ animated: true });
+  };
+
   ready = true;
-  advance();
+  goNext();
   next.disabled = false;
   shuffle.disabled = false;
   applyBtn.disabled = false;
   editWord.disabled = false;
 
-  next.addEventListener('click', () => {
+  const EDGE_GUARD_PX = 24;
+  const TAP_MAX_MOVE = 10;
+  const SWIPE_MIN_PX = 40;
+  const SWIPE_MIN_VELOCITY = 0.35;
+  const PREV_ZONE_RATIO = 0.28;
+
+  let gesture = null;
+  let suppressClickUntil = 0;
+
+  stage.addEventListener('pointerdown', (event) => {
+    if (!ready || event.button !== 0 || !event.isPrimary) return;
+    if (gesture) resetDragStyle();
+    if (event.pointerType === 'touch') {
+      if (event.clientX < EDGE_GUARD_PX || event.clientX > window.innerWidth - EDGE_GUARD_PX) {
+        gesture = null;
+        return;
+      }
+    }
+    gesture = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startTime: performance.now(),
+      dx: 0,
+      locked: null,
+    };
+  });
+
+  stage.addEventListener('pointermove', (event) => {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    gesture.dx = dx;
+
+    if (!gesture.locked) {
+      if (Math.hypot(dx, dy) < TAP_MAX_MOVE) return;
+      gesture.locked = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      if (gesture.locked === 'x') {
+        stage.classList.add('is-dragging');
+        try {
+          stage.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore capture failures on synthetic pointers.
+        }
+      }
+    }
+
+    if (gesture.locked !== 'x' || reducedMotion.matches) return;
+
+    const resisting = dx > 0 && index <= 0;
+    const displayDx = resisting ? Math.min(36, dx * 0.22) : dx;
+    const opacity = resisting ? 1 : Math.max(0.35, 1 - Math.abs(displayDx) / 260);
+    sloganLive.style.transform = `translateX(${displayDx}px)`;
+    sloganLive.style.opacity = String(opacity);
+  });
+
+  function finishGesture(event, cancelled) {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const { startX, startTime, dx, locked } = gesture;
+    gesture = null;
+
+    if (cancelled) {
+      resetDragStyle();
+      return;
+    }
+
+    suppressClickUntil = performance.now() + 400;
+
+    if (locked === 'y') {
+      resetDragStyle();
+      return;
+    }
+
     if (!form.hidden) setPanelOpen(false);
-    advance();
+
+    if (locked === 'x') {
+      const elapsed = Math.max(1, performance.now() - startTime);
+      const velocity = dx / elapsed;
+      if (dx <= -SWIPE_MIN_PX || velocity <= -SWIPE_MIN_VELOCITY) {
+        goNext({ animated: true });
+      } else if ((dx >= SWIPE_MIN_PX || velocity >= SWIPE_MIN_VELOCITY) && index > 0) {
+        goPrev({ animated: true });
+      } else {
+        resetDragStyle();
+      }
+      return;
+    }
+
+    // Tap (movement stayed within TAP_MAX_MOVE).
+    const rect = stage.getBoundingClientRect();
+    const ratio = (startX - rect.left) / rect.width;
+    if (index > 0 && ratio < PREV_ZONE_RATIO) {
+      goPrev({ animated: true });
+    } else {
+      goNext({ animated: true });
+    }
+  }
+
+  window.addEventListener('pointerup', (event) => {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const outsideUncaptured = gesture.locked !== 'x' && !stage.contains(event.target);
+    finishGesture(event, outsideUncaptured);
+  });
+  window.addEventListener('pointercancel', (event) => finishGesture(event, true));
+  stage.addEventListener('lostpointercapture', (event) => finishGesture(event, true));
+
+  next.addEventListener('click', (event) => {
+    if (event.detail !== 0 && performance.now() < suppressClickUntil) {
+      suppressClickUntil = 0;
+      return;
+    }
+    if (!form.hidden) setPanelOpen(false);
+    goNext({ animated: true });
   });
 
   shuffle.addEventListener('click', () => {
     if (!form.hidden) setPanelOpen(false);
-    advance();
+    goNext({ animated: true });
   });
 
   word.addEventListener('input', () => {
@@ -168,7 +343,7 @@ async function start() {
     currentInput = word.value.trim() || DEFAULT_WORD;
     wordChipLabel.textContent = currentInput;
     scheduleUrlSync();
-    render(current);
+    render(history[index]);
   });
 
   word.addEventListener('blur', () => {
@@ -182,7 +357,9 @@ async function start() {
     wordChipLabel.textContent = currentInput;
     syncUrl();
     deck = drawTemplates([...templates]);
-    advance();
+    history = [];
+    index = -1;
+    goNext();
     shuffle.focus();
     setPanelOpen(false);
   };
@@ -191,7 +368,7 @@ async function start() {
     sloganLive.setAttribute('aria-live', 'polite');
     document.body.dataset.exact = String(ignore.checked);
     syncUrl();
-    render(current);
+    render(history[index]);
   });
 }
 
